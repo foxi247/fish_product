@@ -1,4 +1,4 @@
-export type Locale = 'ru' | 'en'
+export type Locale = 'ru' | 'en' | 'uz'
 
 export type OrderStatus = 'NEW' | 'PROCESSING' | 'READY' | 'DELIVERED' | 'CANCELLED'
 export type DeliveryType = 'PICKUP' | 'DELIVERY'
