@@ -1,0 +1,160 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  nameRu      String
+  description String
+  descriptionRu String
+  price       Float
+  oldPrice    Float?
+  image       String
+  images      String[]
+  category    String
+  categoryRu  String
+  weight      String?
+  origin      String?
+  inStock     Boolean  @default(true)
+  featured    Boolean  @default(false)
+  rating      Float    @default(4.5)
+  reviewCount Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems  OrderItem[]
+  reviews     Review[]
+
+  @@map("products")
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?  @unique
+  email     String?  @unique
+  address   String?
+  source    String?  // website, telegram, whatsapp
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders    Order[]
+
+  @@map("customers")
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  orderNumber String      @unique
+  status      OrderStatus @default(NEW)
+  totalAmount Float
+  deliveryType DeliveryType @default(PICKUP)
+  address     String?
+  notes       String?
+  source      String?     // website, telegram, whatsapp, ai_chat
+
+  customerId  String?
+  customer    Customer?   @relation(fields: [customerId], references: [id])
+
+  // Guest order fields
+  guestName   String?
+  guestPhone  String?
+
+  items       OrderItem[]
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  quantity  Int
+  price     Float
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+model Promotion {
+  id          String   @id @default(cuid())
+  title       String
+  titleRu     String
+  description String
+  descriptionRu String
+  discount    Int      // percentage
+  image       String?
+  active      Boolean  @default(true)
+  startsAt    DateTime @default(now())
+  endsAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("promotions")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  author    String
+  rating    Int      // 1-5
+  text      String
+  textRu    String?
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  approved  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("reviews")
+}
+
+model SiteSettings {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  value           String
+  description     String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model AISettings {
+  id          String   @id @default(cuid())
+  provider    String   @default("openai") // openai, gemini, anthropic
+  apiKey      String?
+  model       String   @default("gpt-4o-mini")
+  systemPrompt String?
+  temperature Float    @default(0.7)
+  maxTokens   Int      @default(500)
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("ai_settings")
+}
+
+enum OrderStatus {
+  NEW
+  PROCESSING
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryType {
+  PICKUP
+  DELIVERY
+}
